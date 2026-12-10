@@ -92,22 +92,24 @@ class WeightBased extends AbstractShipping
             return 0;
         }
 
-        $shippingCost = 0;
-        $lastRange = end($weightRanges);
-
+        // Return the matched tier's price directly, so a tier that is
+        // legitimately free (price 0) is handled correctly - the old code
+        // used ($shippingCost === 0) to mean "no match", which conflated a
+        // free tier with no match.
         foreach ($weightRanges as $range) {
             if ($weight > $range['min'] && $weight <= $range['max']) {
-                $shippingCost = $range['price'];
-                break;
+                return $range['price'];
             }
         }
 
-        // If weight exceeds all ranges, use the last range price
-        if ($shippingCost === 0 && $weight > $lastRange['max']) {
-            $shippingCost = $lastRange['price'];
+        // Weight exceeds all configured ranges: charge the heaviest tier.
+        $lastRange = end($weightRanges);
+        if ($weight > $lastRange['max']) {
+            return $lastRange['price'];
         }
 
-        return $shippingCost;
+        // At or below the first range (e.g. an empty or weightless cart).
+        return 0;
     }
 
     /**
